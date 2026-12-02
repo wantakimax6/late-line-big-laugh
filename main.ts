@@ -17,16 +17,20 @@ const EXCUSE =
 const MIN_CHARS = 1;
 const MAX_CHARS = 140;
 
-async function main(): Promise<void> {
+// Validate one candidate line against every condition the gate cares
+// about, and throw on the first violation so a bad line can never be
+// written. Kept separate from main() so the checks are testable on
+// their own and run identically for any line, not just the constant.
+function checkLine(line: string): void {
   // The gate counts characters, not bytes, and refuses whitespace-only
   // text, so validate exactly those conditions here — plus the
   // single-line requirement the judge's brief asks for.
-  if (EXCUSE.length < MIN_CHARS || EXCUSE.length > MAX_CHARS) {
+  if (line.length < MIN_CHARS || line.length > MAX_CHARS) {
     throw new Error(
-      `Excuse is ${EXCUSE.length} characters, outside the ${MIN_CHARS}-${MAX_CHARS} gate.`,
+      `Excuse is ${line.length} characters, outside the ${MIN_CHARS}-${MAX_CHARS} gate.`,
     );
   }
-  if (EXCUSE.trim().length === 0) {
+  if (line.trim().length === 0) {
     throw new Error("Excuse must not be only white space.");
   }
   // A leading or trailing space is not caught by the whitespace-only
@@ -34,14 +38,18 @@ async function main(): Promise<void> {
   // the gate counts it toward the 140-character cap and the judge
   // reads it as part of the line. Reject it here so a stray space
   // can never slip into the submitted text.
-  if (EXCUSE !== EXCUSE.trim()) {
+  if (line !== line.trim()) {
     throw new Error(
       "Excuse must not start or end with white space: leading or trailing spaces would be counted by the gate and shown to the judge.",
     );
   }
-  if (EXCUSE.includes("\n") || EXCUSE.includes("\r")) {
+  if (line.includes("\n") || line.includes("\r")) {
     throw new Error("Excuse must be a single line.");
   }
+}
+
+async function main(): Promise<void> {
+  checkLine(EXCUSE);
 
   const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "out";
   const outputPath = join(outputDir, "entry.txt");
